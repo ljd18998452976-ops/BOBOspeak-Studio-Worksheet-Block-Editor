@@ -6870,15 +6870,13 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                     </div>
                                                     
                                                     <div class="space-y-1.5 pl-2 mt-1">
-                                                        <div v-for="(item, idx) in block.data.items" :key="idx" class="flex items-start leading-[1.8] tracking-wide break-inside-avoid" :style="{fontSize: getBlockContentFontSize(block) + 'px'}">
+                                                        <div v-for="(item, idx) in block.data.items" :key="idx" class="ws-phonics-focus-row flex items-start leading-[1.8] tracking-wide break-inside-avoid" :style="{fontSize: getBlockContentFontSize(block) + 'px'}">
                                                             <div class="w-1.5 h-1.5 rounded-full bg-amber-400 mt-[12px] mr-3 flex-shrink-0"></div>
-                                                            <div class="flex-1 flex flex-wrap items-baseline gap-x-2">
-                                                                <span class="font-bold text-slate-700" v-html="parsePhonicsHeading(item.sound)"></span>
-                                                                <span class="text-slate-300 mx-0.5">|</span>
-                                                                <span class="text-slate-700" v-html="parsePhonicsWordList(item.words, item.sound)"></span>
-                                                                
-                                                                <span v-if="item.review" class="block w-full" style="font-size:inherit;color:#7b8797;font-weight:400">Review: <span v-html="parsePhonicsReviewText(item.review, item.sound)"></span></span>
-                                                                <span v-if="item.tip" class="block w-full text-slate-500" style="font-size:inherit" v-html="parsePhonicsText(item.tip, item.sound)"></span>
+                                                            <div class="ws-phonics-focus-grid flex-1 min-w-0 grid items-baseline gap-x-2" style="grid-template-columns:max-content minmax(0,1fr)">
+                                                                <div class="ws-phonics-focus-label inline-flex items-baseline gap-x-2 whitespace-nowrap"><span class="font-bold text-slate-700" v-html="parsePhonicsHeading(item.sound)"></span><span class="text-slate-300 mx-0.5">|</span></div>
+                                                                <span class="ws-phonics-focus-words text-slate-700 min-w-0" v-html="parsePhonicsWordList(item.words, item.sound)"></span>
+                                                                <span v-if="item.review" class="block w-full" style="grid-column:1 / -1;font-size:inherit;color:#7b8797;font-weight:400">Review: <span v-html="parsePhonicsReviewText(item.review, item.sound)"></span></span>
+                                                                <span v-if="item.tip" class="block w-full text-slate-500" style="grid-column:1 / -1;font-size:inherit" v-html="parsePhonicsText(item.tip, item.sound)"></span>
                                                             </div>
                                                         </div>
                                                     </div>
@@ -9817,9 +9815,28 @@ if (block.type === 'wordList') {
                     return formatPhonicsTargetHtml(match[1], match[1]) + ' <span style="color:#94a3b8;font-weight:400">' + escapeHtml(match[2]) + '</span>';
                 };
                 const parsePhonicsWordList = (text, sound = '') => {
-                    const pairs = String(text || '').split(' / ').map(word => word.trim());
-                    if (!pairs.length || !pairs.every(pair => /^[A-Za-z*]+:\s*[A-Za-z*]+-[A-Za-z*]+$/.test(pair))) return parsePhonicsText(text, sound);
-                    return pairs.map(pair => '<span style="display:inline-block;white-space:nowrap;margin-right:16px">' + parsePhonicsText(pair, sound) + '</span>').join(' ');
+                    const source = String(text || '');
+                    const pairs = source.split(' / ').map(word => word.trim());
+                    if (pairs.length && pairs.every(pair => /^[A-Za-z*]+:\s*[A-Za-z*]+-[A-Za-z*]+$/.test(pair))) {
+                        return pairs.map(pair => '<span style="display:inline-block;white-space:nowrap;margin-right:16px">' + parsePhonicsText(pair, sound) + '</span>').join(' ');
+                    }
+                    const groups = [];
+                    let current = '';
+                    let parenDepth = 0;
+                    for (let i = 0; i < source.length; i++) {
+                        const char = source[i];
+                        if (char === '(') parenDepth++;
+                        if (char === ')') parenDepth = Math.max(0, parenDepth - 1);
+                        if (char === '·' && parenDepth === 0 && /\s/.test(source[i - 1] || '') && /\s/.test(source[i + 1] || '')) {
+                            if (current.trim()) groups.push(current.trim());
+                            current = '';
+                        } else {
+                            current += char;
+                        }
+                    }
+                    if (current.trim()) groups.push(current.trim());
+                    if (groups.length < 2) return parsePhonicsText(source, sound);
+                    return groups.map((group, index) => '<span class="ws-phonics-focus-word" style="display:inline-block;white-space:nowrap">' + parsePhonicsText(group, sound) + (index < groups.length - 1 ? ' ·' : '') + '</span>').join(' ');
                 };
                 const parsePhonicsReviewText = (t, sound = '') => parsePhonicsText(t, sound).replace(/#dc2626/gi, '#bc7373').replace(/#2563eb/gi, '#7894be').replace(/font-weight:700/g, 'font-weight:400');
                 const formatPhonicsRuleNote = (text) => {
