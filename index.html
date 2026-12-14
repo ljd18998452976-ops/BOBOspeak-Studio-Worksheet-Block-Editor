@@ -5453,7 +5453,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                 >
                                                     <span class="font-bold w-6 flex-shrink-0 mt-[3px]" :class="getSecColor(block.type)">{{ getIndexStr(block.data.items, idx, true) }}</span>
                                                     <div class="leading-snug text-slate-700" :style="{ flex: '0 1 ' + getLRQuestionWidth(block) + '%', whiteSpace: block.data.lrAnswerStyle ? 'pre-line' : undefined }">{{ item.q }}</div>
-                                                    <div class="ws-answer-line text-center pb-[2px] align-baseline flex-shrink-0 border-b border-slate-700" :style="getAnswerBlankStyle(block, item.a, { width: getLRAnswerWidth(block) + 'px' })" :class="(item.isEg&&!isAnswerMode)?'text-slate-500':'text-rose-600 font-medium'">
+                                                    <div class="ws-answer-line text-center pb-[2px] align-baseline flex-shrink-0 border-b border-slate-700" :style="{ ...getAnswerBlankStyle(block, item.a, { width: getLRAnswerWidth(block) + 'px' }), marginLeft: block.type === 'listenYesNo' ? 'auto' : undefined }" :class="(item.isEg&&!isAnswerMode)?'text-slate-500':'text-rose-600 font-medium'">
                                                         <span v-if="isAnswerMode || item.isEg" class="leading-none">{{ item.a }}</span><span v-else class="text-transparent">&nbsp;</span>
                                                     </div>
                                                 </div>
