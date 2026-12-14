@@ -355,19 +355,29 @@
     min-width: 0;
 }
 
-/* Keep a complete exchange together while retaining the existing image wrap. */
-.ws-picture-talk-frame .ws-picture-talk-group {
+/* Separate picture-talk lines without blocking text from flowing below a floated image. */
+.ws-picture-talk-line {
     display: flow-root;
     overflow-wrap: break-word;
     break-inside: avoid;
     page-break-inside: avoid;
 }
-.ws-picture-talk-frame .ws-picture-talk-group + .ws-picture-talk-group {
+.ws-picture-talk-line + .ws-picture-talk-line {
     border-top: 1px solid #d7e0e6;
+    margin-top: 4px;
+    padding-top: 4px;
+}
+.ws-picture-talk-line.ws-picture-talk-group-start {
     margin-top: var(--picture-talk-group-gap, 5px);
     padding-top: var(--picture-talk-group-gap, 5px);
 }
 
+/* The remaining custom picture-talk layouts separate complete picture groups. */
+.ws-source-picture-talk .tg-section figure ~ figure,
+.ws-source-picture-talk .tg-section [style*="min-height:106px"] + [style*="min-height:106px"] {
+    border-top: 1px solid #d7e0e6;
+    padding-top: 8px;
+}
 @media print {
     .ws-picture-talk-frame {
         -webkit-print-color-adjust: exact !important;
@@ -2336,6 +2346,14 @@
                             左图右题（保持现有版式）
                         </label>
                         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600">
+                            <input type="radio" value="compactSide" v-model="block.data.layout" class="w-3.5 h-3.5 text-indigo-500">
+                            左图右题，题目统一对齐
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600">
+                            <input type="radio" value="wrapSide" v-model="block.data.layout" class="w-3.5 h-3.5 text-indigo-500">
+                            左图右题，图片下方接排
+                        </label>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600">
                             <input type="radio" value="top2col" v-model="block.data.layout" class="w-3.5 h-3.5 text-indigo-500">
                             上图下题（下方两题同排）
                         </label>
@@ -4027,7 +4045,7 @@
                             <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="col" v-model="block.data.layout" class="w-3.5 h-3.5 text-indigo-500"> 上下排版 (图上文下)</label>
                             <span class="h-4 border-l border-indigo-200"></span>
                             <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showKeywordBank" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0"> 显示关键词词库</label>
-                            <label v-if="block.source && block.source.kind === 'pictureTalkPreserved'" class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.pictureTalkGroupDividers" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0" data-testid="picture-talk-group-dividers"> 问答分组细线（正文中用空行分组）</label>
+                            <label v-if="block.source && block.source.kind === 'pictureTalkPreserved'" class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" :checked="block.data.pictureTalkGroupDividers !== false" @change="block.data.pictureTalkGroupDividers = $event.target.checked" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0" data-testid="picture-talk-group-dividers"> 看图说话逐句细线</label>
                             <div class="w-full flex flex-wrap items-center gap-2 pt-2 border-t border-indigo-100">
                                 <span class="text-xs font-bold text-indigo-700">听写挖空行距：</span>
                                 <input type="range" min="1.5" max="4" step="0.1" v-model.number="block.data.listenLineHeight" class="w-48 accent-indigo-500">
@@ -5832,7 +5850,33 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
 </div>
 
 <div v-else-if="block.type === 'lookAnswer'" class="pl-2">
-                                                <div v-if="(block.data.layout || 'side') === 'side'" class="flex gap-8 items-start">
+                                                <div v-if="block.data.layout === 'wrapSide'" style="display: flow-root;">
+                                                    <img v-if="block.data.img" :src="block.data.img" class="h-auto rounded-xl shadow-sm border border-slate-200" :style="{...getLookAnswerCompactImageStyle(block), float: 'left', marginBottom: '8px'}">
+                                                    <div v-for="(item, idx) in block.data.items" :key="idx" class="flex flex-col gap-3 text-[17px] break-inside-avoid" style="display: flow-root; margin-bottom: 16px; padding-top: 4px;">
+                                                        <div class="flex items-start gap-2">
+                                                            <span class="font-bold w-6 flex-shrink-0 text-indigo-500 mt-[3px]">{{ getIndexStr(block.data.items, idx, true) }}</span>
+                                                            <span class="text-slate-700 leading-snug">{{ item.q }}</span>
+                                                        </div>
+                                                        <div class="ws-full-sentence-line border-b border-slate-700 w-full text-left align-baseline pb-[2px] ml-8" style="width: calc(100% - 2rem); margin-top: 12px;" :class="(item.isEg&&!isAnswerMode)?'text-slate-500':'text-rose-600 font-medium'">
+                                                            <span v-if="isAnswerMode||item.isEg" class="leading-none pl-2">{{ item.a }}</span><span v-else class="text-transparent">&nbsp;</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div v-else-if="block.data.layout === 'compactSide'" class="flex items-start">
+                                                    <img v-if="block.data.img" :src="block.data.img" class="flex-shrink-0 h-auto rounded-xl shadow-sm border border-slate-200" :style="getLookAnswerCompactImageStyle(block)">
+                                                    <div class="flex-1 min-w-0 space-y-4 pt-1">
+                                                        <div v-for="(item, idx) in block.data.items" :key="idx" class="flex flex-col gap-3 text-[17px] break-inside-avoid">
+                                                            <div class="flex items-start gap-2">
+                                                                <span class="font-bold w-6 flex-shrink-0 text-indigo-500 mt-[3px]">{{ getIndexStr(block.data.items, idx, true) }}</span>
+                                                                <span class="text-slate-700 leading-snug">{{ item.q }}</span>
+                                                            </div>
+                                                            <div class="ws-full-sentence-line border-b border-slate-700 w-full text-left align-baseline pb-[2px] ml-8" style="width: calc(100% - 2rem);" :class="(item.isEg&&!isAnswerMode)?'text-slate-500':'text-rose-600 font-medium'">
+                                                                <span v-if="isAnswerMode||item.isEg" class="leading-none pl-2">{{ item.a }}</span><span v-else class="text-transparent">&nbsp;</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div v-else-if="(block.data.layout || 'side') === 'side'" class="flex gap-8 items-start">
                                                     <div class="w-[45%] flex-shrink-0">
                                                         <img v-if="block.data.img" :src="block.data.img" class="w-full h-auto rounded-xl shadow-sm border border-slate-200" :style="getBlockImgStyle(block)">
                                                     </div>
@@ -9565,9 +9609,12 @@ if (block.type === 'wordList') {
                 const renderPictureTalkBody = (block) => {
                     // Render once so colour mapping, blank numbers and widths remain stable across groups.
                     const html = replaceKw(block.data.text, block.data.keywords, true, block.data.hasEg, isAnswerMode.value, block);
-                    if (block.source?.kind !== 'pictureTalkPreserved' || !block.data.pictureTalkGroupDividers) return html;
-                    const groups = html.split(/<br>\s*<br>(?:\s*<br>)*/i).filter(group => group.trim());
-                    return groups.map(group => `<div class="ws-picture-talk-group">${group}</div>`).join('');
+                    if (block.source?.kind !== 'pictureTalkPreserved' || block.data.pictureTalkGroupDividers === false) return html;
+                    const groups = html.split(/<br\s*\/?>\s*<br\s*\/?>/i).filter(group => group.trim());
+                    return groups.map((group, groupIndex) => {
+                        const lines = group.split(/<br\s*\/?>/i).filter(line => line.trim());
+                        return lines.map((line, lineIndex) => `<div class="ws-picture-talk-line${groupIndex && !lineIndex ? ' ws-picture-talk-group-start' : ''}">${line}</div>`).join('');
+                    }).join('');
                 };
 
                 const replaceKw = (t, k, clr, hEg, isAns, block = null) => {
@@ -11972,9 +12019,41 @@ const escapeRegExp = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '
                         const wrap = document.createElement('div');
                         wrap.innerHTML = String(normalized || '');
                         const template = wrap.querySelector('.tg-template');
-                        if (!template || template.querySelector('.kb-picture-talk-layout')) return wrap.innerHTML;
+                        if (!template) return wrap.innerHTML;
+                        const splitSimpleLines = (holder) => {
+                            const nodes = Array.from(holder.childNodes);
+                            if (!nodes.some(node => node.nodeName === 'BR')) return;
+                            const inlineTags = new Set(['BR', 'SPAN', 'STRONG', 'B', 'I', 'EM', 'SMALL', 'A']);
+                            if (nodes.some(node => node.nodeType === 1 && !inlineTags.has(node.tagName))) return;
+                            const lines = [];
+                            let current = [];
+                            const flush = () => {
+                                if (current.some(node => node.nodeType === 1 || node.textContent?.trim())) {
+                                    const line = document.createElement('div');
+                                    line.className = 'ws-picture-talk-line';
+                                    current.forEach(node => line.appendChild(node));
+                                    lines.push(line);
+                                }
+                                current = [];
+                            };
+                            for (const node of nodes) {
+                                if (node.nodeName === 'BR') flush();
+                                else current.push(node);
+                            }
+                            flush();
+                            holder.replaceChildren(...lines);
+                        };
+                        const existingLayout = template.querySelector('.kb-picture-talk-layout');
+                        if (existingLayout) {
+                            const textHolder = existingLayout.querySelector('.kb-picture-talk-text');
+                            if (textHolder) splitSimpleLines(textHolder);
+                            return wrap.innerHTML;
+                        }
                         const img = template.querySelector('img');
-                        if (!img) return wrap.innerHTML;
+                        if (!img) {
+                            splitSimpleLines(template);
+                            return wrap.innerHTML;
+                        }
                         const imageHolder = img.closest('.kb-manual-picture-grid') || img.parentElement;
                         if (!imageHolder) return wrap.innerHTML;
                         imageHolder.remove();
@@ -11982,6 +12061,7 @@ const escapeRegExp = (str) => String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '
                         const textHolder = document.createElement('div');
                         textHolder.className = 'kb-picture-talk-text';
                         while (template.firstChild) textHolder.appendChild(template.firstChild);
+                        splitSimpleLines(textHolder);
                         const layout = document.createElement('div');
                         layout.className = 'kb-picture-talk-layout';
                         layout.appendChild(imageHolder);
@@ -12067,6 +12147,24 @@ const hasAnyImageInBlock = (block) => {
                         marginLeft: `${x}px`,
                         marginTop: `${y}px`,
                         marginBottom: `${-y}px`
+                    };
+                };
+
+                const getLookAnswerCompactImageStyle = (block) => {
+                    const data = block?.data || {};
+                    const rawScale = Number(data.imgScale || 100);
+                    const scale = Number.isFinite(rawScale) ? Math.max(20, Math.min(200, rawScale)) : 100;
+                    const rawGap = Number(data.imageTextGap ?? 12);
+                    const gap = Number.isFinite(rawGap) ? Math.max(4, Math.min(28, rawGap)) : 12;
+                    const x = Number(data.imgOffsetX || 0);
+                    const y = Number(data.imgOffsetY || 0);
+                    return {
+                        width: `${45 * scale / 100}%`,
+                        maxWidth: `calc(100% - ${Math.max(0, x) + gap + 40}px)`,
+                        marginLeft: `${x}px`,
+                        marginTop: `${y}px`,
+                        marginRight: `${gap}px`,
+                        marginBottom: '0px'
                     };
                 };
 
@@ -12422,7 +12520,7 @@ const hasAnyImageInBlock = (block) => {
                     getSecName, getSecZhName, getSecBg, getSecColor, getBlockFontStyle, getPhonicsRuleFontStyle, getBlockContentFontSize, getFontSizeStyle, getPhonicsFamilyBoardStyle, getPhonicsFamilyHeaderStyle, getPhonicsFamilyLabelStyle, uploadBlockFont, clearBlockCustomFont, getOptColor, getCatColor, getDefaultBlockLineHeight, applyCompactLineDefaults, preservesWritingSpacing, getBlockDifficulty, isBlockLabelOn, getQrSize, hasPracticeTip, splitEvidenceItems, splitEvidenceBilingual, hasItemImages, getIndexStr, getComicQIndex, parseCorrectMistake, parseWrongResponseDialogue, formatWritingWordsBank, groupFlashcardRows, isFlashcardRowStarter, groupLiteratureCharacters,
                     parsePipe, parseBasicBlank, parseBracketLines, replaceKw, renderPictureTalkBody, pMc, pTransform, pOdd, parseWordForm, parseCircleWord, parseGrammarColor, parsePhonicsText, parsePhonicsHeading, parsePhonicsWordList, parsePhonicsReviewText, formatPhonicsSourceHtml, formatPhonicsRuleNote, formatPhonicsSymbolText, formatPhonicsFamilyWord, parseLitGrammarHighlight, getLitGrammarImgStyle, getVocabularyPhonics, formatVocabularyPhonics, parsePhonicsTreeNodes, getPhonicsThemeColors, getPhonicsTokenStyle, splitPhonicsExamples, formatPhonicsExampleWord,
 getTeacherGuideSectionControls, setTeacherGuideSectionLineHeight, normalizeTeacherGuideSectionStyles, getPreservedFigureImageControls, setPreservedFigureImageWidth, hasPictureTalkImage, normalizePictureTalkPageHtml,
-getParsedMissing, getShuffledMatch, getOptionLetter, getMatchAns, getMatchPairs, pClilPassageA, pClilPassageB, pClilChoice, getQrSize, getBlockQrs, getQrTitlePadding, parseSpeakingBlank, getParsedBranches, parseSpeakingPointRows, parseSpeakingLineRows, parseSpeakingLinePairs, getSpeakingTopics, ensureSpeakingTopics, getParsedSpeakingPoints, getParsedSpeakingLines, generateLiteratureGrammar, formatLookReadNumber2Text, formatPhonicsChoiceWord, getBlockImgStyle, getListenImageTextGap, getListenImageBoxStyle, getMcImageLayout, getChooseSideImgBoxStyle, getGrammarFocusImgStyle, getStackedIntroColor, getStackedIntroBorder, getStackedIntroGap, getStackedIntroCardStackGap, getStackedIntroImageBoxWidth, getStackedIntroImageBoxHeight, getStackedIntroImageTransform, getStackedIntroCardSideGap, ensureStackedIntroCards, getStackedIntroCards, getFirstStackedIntroCard, addStackedIntroCard, removeStackedIntroCard, hasAnyImageInBlock, hasWordBankArea, getWordBankFlexStyle, getWordBankBoxStyle, formatWordBankText, getWritingWordBankGroups, getWordBankCategoryStyle, getLRQuestionWidth, getLRAnswerWidth, getLRGap,
+getParsedMissing, getShuffledMatch, getOptionLetter, getMatchAns, getMatchPairs, pClilPassageA, pClilPassageB, pClilChoice, getQrSize, getBlockQrs, getQrTitlePadding, parseSpeakingBlank, getParsedBranches, parseSpeakingPointRows, parseSpeakingLineRows, parseSpeakingLinePairs, getSpeakingTopics, ensureSpeakingTopics, getParsedSpeakingPoints, getParsedSpeakingLines, generateLiteratureGrammar, formatLookReadNumber2Text, formatPhonicsChoiceWord, getBlockImgStyle, getLookAnswerCompactImageStyle, getListenImageTextGap, getListenImageBoxStyle, getMcImageLayout, getChooseSideImgBoxStyle, getGrammarFocusImgStyle, getStackedIntroColor, getStackedIntroBorder, getStackedIntroGap, getStackedIntroCardStackGap, getStackedIntroImageBoxWidth, getStackedIntroImageBoxHeight, getStackedIntroImageTransform, getStackedIntroCardSideGap, ensureStackedIntroCards, getStackedIntroCards, getFirstStackedIntroCard, addStackedIntroCard, removeStackedIntroCard, hasAnyImageInBlock, hasWordBankArea, getWordBankFlexStyle, getWordBankBoxStyle, formatWordBankText, getWritingWordBankGroups, getWordBankCategoryStyle, getLRQuestionWidth, getLRAnswerWidth, getLRGap,
                     compressAndUpload, uploadAudio, compressFilesToDataUrls, handleStackedIntroUpload, moveStackedIntroImage, sendStackedIntroImageToFront, sendStackedIntroImageToBack, removeStackedIntroImage, handleLogoUpload, splitSuiteLines, pSuiteMc, splitSuitePipe, parseSuiteCloze, getWordSearchGrid, getBingoCells, getWordGamePairs, saveLocal, restoreLocal, exportToFile, triggerImport, triggerAppendImport, triggerBookletImport, appendFromFiles, importBookletFromFiles, importFromFile, prepareBlockFontsForPrint, printPdf, onDragStart, onDrop, onDragEnd, dragEnabledIndex
                 };
             }
