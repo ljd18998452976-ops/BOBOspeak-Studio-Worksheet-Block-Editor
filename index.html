@@ -5253,7 +5253,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                 </div>
             </div>
                                             
-                                            <h3 v-if="!['literature', 'phonicsFocus', 'tipBox', 'unitEvidence', 'fullPageImage'].includes(block.type) && !(block.data && ((block.data.renderAsPreservedHtml === true && block.data.htmlPages && block.data.htmlPages.length) || (block.type === 'guideIntro' && block.data.guideStyle === 'manualEditableV1')))" class="ws-block-title text-[20px] font-bold flex flex-wrap items-center gap-y-1 font-sans text-slate-800" :class="(block.subInstruction || hasPracticeTip(block)) ? 'mb-1.5' : 'mb-5'" :style="block.showQr ? { paddingRight: getQrTitlePadding(block) + 'px' } : {}">
+                                            <h3 v-if="!['literature', 'tipBox', 'unitEvidence', 'fullPageImage'].includes(block.type) && (block.type !== 'phonicsFocus' || block.data.standardPhonicsTitle === true) && !(block.data && ((block.data.renderAsPreservedHtml === true && block.data.htmlPages && block.data.htmlPages.length) || (block.type === 'guideIntro' && block.data.guideStyle === 'manualEditableV1')))" class="ws-block-title text-[20px] font-bold flex flex-wrap items-center gap-y-1 font-sans text-slate-800" :class="(block.subInstruction || hasPracticeTip(block)) ? 'mb-1.5' : 'mb-5'" :style="block.showQr ? { paddingRight: getQrTitlePadding(block) + 'px' } : {}">
                                                 <span class="w-1.5 h-5 mr-3 block rounded-sm shadow-sm" :class="getSecBg(block.type)"></span><span class="mr-2">{{ block.instruction || getSecName(block.type) }}</span><span v-if="block.showPoints" class="mr-2 font-black text-slate-800">({{ block.points || '___' }} points)</span>
                                                 <span v-if="block.showDifficulty !== false" class="ws-meta-star mr-1">{{ getBlockDifficulty(block) }}</span>
                                                 <template v-for="tag in assessmentLabelOptions" :key="'preview-tag-'+block.id+'-'+tag.key"><span v-if="isBlockLabelOn(block, tag.key)" class="ws-meta-tag mr-1" :class="tag.cls">{{ tag.label }}</span></template>
@@ -6862,9 +6862,9 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                     </div>
                                                 </div>
                                             </div>
-<div v-else-if="block.type === 'phonicsFocus'" class="w-full mt-5 mb-2 px-2">
-                                                <div class="bg-amber-50/40 border-[1.2px] border-amber-200/70 rounded-2xl p-4 pt-5 relative shadow-sm">
-                                                    <div class="absolute -top-3.5 left-5 bg-amber-50 text-amber-600 px-3 py-0.5 rounded-full flex items-center gap-1.5 border border-amber-200 shadow-sm z-10">
+<div v-else-if="block.type === 'phonicsFocus'" class="w-full mb-2 px-2" :class="block.data.standardPhonicsTitle === true ? 'mt-2' : 'mt-5'">
+                                                <div class="bg-amber-50/40 border-[1.2px] border-amber-200/70 rounded-2xl p-4 relative shadow-sm" :class="block.data.standardPhonicsTitle === true ? 'pt-4' : 'pt-5'">
+                                                    <div v-if="block.data.standardPhonicsTitle !== true" class="absolute -top-3.5 left-5 bg-amber-50 text-amber-600 px-3 py-0.5 rounded-full flex items-center gap-1.5 border border-amber-200 shadow-sm z-10">
                                                         <span class="text-sm">🔍</span>
                                                         <span class="font-bold text-[15px] tracking-wide">{{ block.instruction || 'Phonics' }}</span>
                                                     </div>
