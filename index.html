@@ -6155,7 +6155,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                 <div class="aspect-[4/3] bg-white overflow-hidden rounded-lg">
                     <img v-if="img" :src="img" :alt="'Story picture ' + (idx + 1)" class="w-full h-full object-contain" :style="getBlockImgStyle(block)">
                 </div>
-                <figcaption class="mt-2 text-left text-slate-800" style="overflow-wrap:anywhere" :style="{lineHeight: block.data.retellNarrative ? getBlockLineHeight(block) : 1.45}"><span class="text-rose-600 font-bold">{{ idx + 1 }}.</span> {{ (block.data.retellPrompts || [])[idx] || '' }}</figcaption>
+                <figcaption class="mt-2 text-left text-slate-800" style="overflow-wrap:anywhere" :style="{lineHeight: block.data.retellNarrative ? getBlockLineHeight(block) : 1.45}"><span v-if="!block.data.hideRetellNumbers" class="text-rose-600 font-bold">{{ idx + 1 }}.</span> {{ (block.data.retellPrompts || [])[idx] || '' }}</figcaption>
             </figure>
         </div>
     </template>
