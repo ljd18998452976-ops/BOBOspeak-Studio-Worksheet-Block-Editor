@@ -371,6 +371,39 @@
     margin-top: var(--picture-talk-group-gap, 5px);
     padding-top: var(--picture-talk-group-gap, 5px);
 }
+/* Numbered picture talk can use the space beside its image in reading order. */
+.ws-picture-talk-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    align-content: start;
+    min-width: 0;
+}
+.ws-picture-talk-top {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+}
+.ws-picture-talk-top-grid { flex: 1 1 0; }
+.ws-picture-talk-bottom-grid { margin-top: 8px; }
+.ws-picture-talk-grid .ws-picture-talk-group {
+    min-width: 0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid #d7e0e6;
+    break-inside: avoid;
+    page-break-inside: avoid;
+}
+.ws-picture-talk-grid .ws-picture-talk-line + .ws-picture-talk-line {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+.ws-picture-talk-grid .ws-picture-talk-line:first-child {
+    font-weight: 600;
+}
+@media (max-width: 760px) {
+    .ws-picture-talk-grid { grid-template-columns: 1fr; }
+}
 
 /* The remaining custom picture-talk layouts separate complete picture groups. */
 .ws-source-picture-talk .tg-section figure ~ figure,
@@ -4046,6 +4079,7 @@
                             <span class="h-4 border-l border-indigo-200"></span>
                             <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showKeywordBank" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0"> 显示关键词词库</label>
                             <label v-if="block.source && block.source.kind === 'pictureTalkPreserved'" class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" :checked="block.data.pictureTalkGroupDividers !== false" @change="block.data.pictureTalkGroupDividers = $event.target.checked" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0" data-testid="picture-talk-group-dividers"> 看图说话逐句细线</label>
+                            <label v-if="block.source && block.source.kind === 'pictureTalkPreserved'" class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.pictureTalkColumns" :true-value="2" :false-value="1" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0" data-testid="picture-talk-two-columns"> 按编号双栏（1/2、3/4）</label>
                             <div class="w-full flex flex-wrap items-center gap-2 pt-2 border-t border-indigo-100">
                                 <span class="text-xs font-bold text-indigo-700">听写挖空行距：</span>
                                 <input type="range" min="1.5" max="4" step="0.1" v-model.number="block.data.listenLineHeight" class="w-48 accent-indigo-500">
@@ -6112,18 +6146,27 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                     (block.type === 'listenFill' && block.data.layout === 'col') ? 'flex flex-col items-center' : '',
                                                     (block.source && block.source.kind === 'pictureTalkPreserved') ? 'ws-picture-talk-frame' : ''
                                                 ]">
-                                                <template v-if="(block.type === 'listenFill' && block.data.layout !== 'col') || (block.type === 'listenComp' && block.data.compImageFloat && !block.data.compImageOnTop)">
+                                                <template v-if="block.type === 'listenFill' && block.data.layout !== 'col' && block.source && block.source.kind === 'pictureTalkPreserved' && block.data.pictureTalkColumns === 2">
+                                                    <div class="ws-picture-talk-top">
+                                                        <div v-if="block.data.img" class="ws-listen-image-box flex-shrink-0 break-inside-avoid" :style="getListenImageBoxStyle(block, true)">
+                                                            <img :src="block.data.img" class="block w-full max-w-full h-auto object-contain rounded-xl shadow-sm border border-slate-200">
+                                                        </div>
+                                                        <div class="ws-picture-talk-grid ws-picture-talk-top-grid" v-html="renderPictureTalkBody(block, 'top')"></div>
+                                                    </div>
+                                                    <div class="ws-picture-talk-grid ws-picture-talk-bottom-grid" v-html="renderPictureTalkBody(block, 'bottom')"></div>
+                                                </template>
+                                                <template v-else-if="(block.type === 'listenFill' && block.data.layout !== 'col') || (block.type === 'listenComp' && block.data.compImageFloat && !block.data.compImageOnTop)">
                                                     <div v-if="block.data.img" class="ws-listen-image-box float-left break-inside-avoid" :style="getListenImageBoxStyle(block, true)">
                                                         <img :src="block.data.img" class="block w-full max-w-full h-auto object-contain rounded-xl shadow-sm border border-slate-200">
                                                     </div>
-                                                    <div class="w-full" v-html="renderPictureTalkBody(block)"></div>
+                                                    <div :class="(block.source && block.source.kind === 'pictureTalkPreserved' && block.data.pictureTalkColumns === 2) ? 'ws-picture-talk-grid' : 'w-full'" v-html="renderPictureTalkBody(block)"></div>
                                                     <div class="clear-both"></div>
                                                 </template>
                                                 <template v-else>
                                                     <div v-if="block.data.img" class="ws-listen-image-box flex-shrink-0 break-inside-avoid" :style="getListenImageBoxStyle(block, false)">
                                                         <img :src="block.data.img" class="block w-full max-w-full h-auto object-contain" :class="(block.type === 'listenFill' && block.data.layout === 'col') ? 'rounded-xl shadow-sm border border-slate-200' : ''">
                                                     </div>
-                                                    <div class="w-full" v-html="renderPictureTalkBody(block)"></div>
+                                                    <div :class="(block.source && block.source.kind === 'pictureTalkPreserved' && block.data.pictureTalkColumns === 2) ? 'ws-picture-talk-grid' : 'w-full'" v-html="renderPictureTalkBody(block)"></div>
                                                 </template>
                                             </div>
 
@@ -9607,10 +9650,21 @@ if (block.type === 'wordList') {
                 const getAlignedNumberRows = (block) => String(block.data.text || '').split(/\n/).filter(s=>s.trim()).map(line=>{ const m=line.match(/^(.*?)\s*\[([^\]]+)\]\s*$/); return {q:m?m[1]:line,a:m?m[2]:''}; });
                 const getAlignedCircleRow = (item) => { const text=String(item.text||''); const m=text.match(/^(.*?)\s+(\[?Yes\]?\s*\/\s*\[?No\]?)\s*$/i); return m?{q:m[1],choices:m[2]}:{q:text,choices:''}; };
 
-                const renderPictureTalkBody = (block) => {
+                const renderPictureTalkBody = (block, part = 'all') => {
                     // Render once so colour mapping, blank numbers and widths remain stable across groups.
                     const html = replaceKw(block.data.text, block.data.keywords, true, block.data.hasEg, isAnswerMode.value, block);
-                    if (block.source?.kind !== 'pictureTalkPreserved' || block.data.pictureTalkGroupDividers === false) return html;
+                    if (block.source?.kind !== 'pictureTalkPreserved') return html;
+                    if (block.data.pictureTalkColumns === 2) {
+                        const numberedGroups = html.split(/<br\s*\/?>\s*(?=Number\s+\d+\s*:)/i).filter(group => group.trim());
+                        if (numberedGroups.length > 1) {
+                            const selectedGroups = part === 'top' ? numberedGroups.slice(0, 4) : part === 'bottom' ? numberedGroups.slice(4) : numberedGroups;
+                            return selectedGroups.map(group => {
+                                const lines = group.split(/<br\s*\/?>/i).filter(line => line.trim());
+                                return `<div class="ws-picture-talk-group">${lines.map(line => `<div class="ws-picture-talk-line">${line}</div>`).join('')}</div>`;
+                            }).join('');
+                        }
+                    }
+                    if (block.data.pictureTalkGroupDividers === false) return html;
                     const groups = html.split(/<br\s*\/?>\s*<br\s*\/?>/i).filter(group => group.trim());
                     return groups.map((group, groupIndex) => {
                         const lines = group.split(/<br\s*\/?>/i).filter(line => line.trim());
