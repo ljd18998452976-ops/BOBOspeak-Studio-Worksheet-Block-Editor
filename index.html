@@ -199,6 +199,11 @@
             }
         }
         /* The U5 preview and printed chart use the same card scale. */
+        /* Give the bottom sound tiles a little more breathing room in both preview and print. */
+        .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row { gap: 10px; }
+        .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row.has-branch > .phonics-tree-branch::after { left: -5px; right: -5px; }
+        .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row.has-branch > .phonics-tree-branch:first-child::after { left: 50%; }
+        .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row.has-branch > .phonics-tree-branch:last-child::after { right: 50%; }
         @media screen {
             .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-chart-grid { gap: 8px 18px; }
             .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-card { padding: 2px 4px; }
