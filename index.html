@@ -198,6 +198,32 @@
                 break-after: avoid !important; page-break-after: avoid !important;
             }
         }
+        @media print {
+            /* Unit 5: restore breathing room while retaining the student's generous cards. */
+            .hengshui-font.space-y-10 > .worksheet-block-lineheight.ws-phonics-verified-block:has(.ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"]) {
+                margin-top: 12px !important;
+            }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-chart-grid > .phonics-card {
+                margin: 0 0 6px !important; padding: 2px 4px !important;
+            }
+            #app:has(.mode-tab-btn.active-teacher) .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-chart-grid > .phonics-card[data-phonics-branch-count="1"] {
+                width: 24% !important;
+            }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-card-image {
+                width: 44px !important; height: 44px !important; margin-bottom: 4px !important;
+            }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-card > .phonics-node-box {
+                padding: 2px 7px !important;
+            }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-node-box { padding: 2px 5px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-leaf-box { padding: 2px 3px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-stem { height: 5px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch { padding-top: 5px !important; gap: 1px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch::before { height: 5px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-note-box { margin-top: 2px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .ws-phonics-ipa { margin-top: 2px !important; }
+            .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-chart-grid > .col-span-full { margin: 6px 0 8px; }
+        }
         .phonics-tree-row { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; }
         .phonics-tree-row.has-branch::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 2px; border-radius: 999px; background: var(--phonics-line, #48b8e9); }
         .phonics-tree-branch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; padding-top: 12px; }
@@ -6138,9 +6164,9 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                             </div>
 
 
-                                            <div v-else-if="block.type === 'phonicsTree'" class="px-2 ws-phonics-chart" :class="block.data.verifiedPhonics ? 'ws-phonics-verified' : 'break-inside-avoid'">
+                                            <div v-else-if="block.type === 'phonicsTree'" class="px-2 ws-phonics-chart" :class="block.data.verifiedPhonics ? 'ws-phonics-verified' : 'break-inside-avoid'" :data-block-id="block.id">
                                                 <div class="phonics-chart-grid grid gap-x-5 gap-y-8" :style="{ gridTemplateColumns: `repeat(${Math.max(2, Math.min(4, block.data.cols || 3))}, minmax(0, 1fr))` }">
-                                                    <template v-for="(item, idx) in block.data.items" :key="'phonics-preview-' + idx"><div v-if="block.data.verifiedPhonics && item.pageBreakBefore && idx > 0" class="ws-phonics-manual-break col-span-full" aria-hidden="true"></div><div v-if="item.groupTitle" class="col-span-full text-left text-[13px] font-bold text-slate-500" style="border-bottom: 1px solid #d6e1cb; padding-bottom: 3px;">{{ item.groupTitle }}</div><div class="phonics-card flex flex-col items-center text-center break-inside-avoid" :style="{ '--phonics-line': getPhonicsThemeColors().line, gridColumn: item.wideCard ? 'span 2' : undefined }">
+                                                    <template v-for="(item, idx) in block.data.items" :key="'phonics-preview-' + idx"><div v-if="block.data.verifiedPhonics && item.pageBreakBefore && idx > 0" class="ws-phonics-manual-break col-span-full" aria-hidden="true"></div><div v-if="item.groupTitle" class="col-span-full text-left text-[13px] font-bold text-slate-500" style="border-bottom: 1px solid #d6e1cb; padding-bottom: 3px;">{{ item.groupTitle }}</div><div class="phonics-card flex flex-col items-center text-center break-inside-avoid" :data-phonics-branch-count="parsePhonicsTreeNodes(item.structure, item.word).length" :style="{ '--phonics-line': getPhonicsThemeColors().line, gridColumn: item.wideCard ? 'span 2' : undefined }">
                                                         <div v-if="item.img" class="phonics-card-image mb-3 overflow-hidden flex items-center justify-center" :style="{ width: (block.data.imageSize || 82) + 'px', height: (block.data.imageSize || 82) + 'px' }">
                                                             <img :src="item.img" class="max-w-full max-h-full object-contain" :style="getBlockImgStyle(block)">
                                                         </div>
