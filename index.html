@@ -167,7 +167,19 @@
         .ws-phonics-ipa { font: 12px/1.4 Arial, sans-serif; color: #89939b; margin-top: 3px; }
         .ws-phonics-source { font: 9px/1.5 Arial, 'Microsoft YaHei', sans-serif; color: #9ca3af; margin: 8px 0 0; }
         .ws-phonics-source a, .phonics-word-link { color: inherit; text-decoration: none; }
-        @media print { .ws-phonics-verified { break-inside: auto !important; page-break-inside: auto !important; } .ws-phonics-verified .phonics-card { break-inside: avoid; page-break-inside: avoid; } }
+        @media print {
+            .ws-phonics-verified { break-inside: auto !important; page-break-inside: auto !important; }
+            /* CSS grid can drop its final row when fragmented inside the worksheet print table. */
+            .ws-phonics-verified .phonics-chart-grid { display: block !important; }
+            .ws-phonics-verified .phonics-chart-grid > .phonics-card {
+                display: inline-flex !important; width: 49%; box-sizing: border-box;
+                vertical-align: top; margin: 0 0 20px; break-inside: avoid !important; page-break-inside: avoid !important;
+            }
+            .ws-phonics-verified .phonics-chart-grid > .col-span-full {
+                display: block !important; width: 100%; margin: 6px 0 12px;
+                break-after: avoid !important; page-break-after: avoid !important;
+            }
+        }
         .phonics-tree-row { position: relative; display: flex; justify-content: center; align-items: flex-start; gap: 10px; width: 100%; }
         .phonics-tree-row.has-branch::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 2px; border-radius: 999px; background: var(--phonics-line, #48b8e9); }
         .phonics-tree-branch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; padding-top: 12px; }
@@ -295,6 +307,10 @@
 }
 /* v8.4 全题型行距控制：作用于预览正文内容，不影响编辑面板 */
 .worksheet-block-lineheight { --block-line-height: 1; }
+/* A data-only timetable has no question area; keep the next activity close to its table. */
+.hengshui-font.space-y-10 > .worksheet-block-lineheight.ws-chart-no-questions + .worksheet-block-lineheight {
+    margin-top: 16px !important;
+}
 .worksheet-block-lineheight :is(p, span, div, li, td) { line-height: var(--block-line-height) !important; }
 .worksheet-block-lineheight h3,
 .worksheet-block-lineheight img,
@@ -3321,7 +3337,7 @@
     <div class="bg-white/70 border border-fuchsia-100 rounded-lg p-3 space-y-2">
         <label class="text-xs font-bold text-fuchsia-700">懒人操作：辨音选择一键生成</label>
         <div class="text-[10px] text-slate-500 leading-snug">
-            每行一题，格式：单词[划线部分] / 单词[划线部分] / 单词[划线部分] / 单词[划线部分] | 答案字母<br>
+            每行一题，支持三个或四个选项：单词[划线部分] / 单词[划线部分] / 单词[划线部分]（/ 第四个单词） | 答案字母<br>
             例：mountain[ou] / ground[ou] / towel[ow] / snow[ow] | D<br>
             不要输入 &lt;u&gt; 标签，系统会自动把方括号里的部分变成下划线。
         </div>
@@ -3335,10 +3351,11 @@
         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="oneLine" v-model="block.data.layout" class="w-3.5 h-3.5 text-fuchsia-500">横向一行</label>
         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="twoCol" v-model="block.data.layout" class="w-3.5 h-3.5 text-fuchsia-500">两列稳定版</label>
         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="fourRows" v-model="block.data.layout" class="w-3.5 h-3.5 text-fuchsia-500">四行大字版</label>
+        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showFourthOption" class="w-3.5 h-3.5 text-fuchsia-500 rounded">显示 D 选项（四选一）</label>
         <span class="text-xs font-bold text-fuchsia-700 ml-2">答案位置：</span>
         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="rightLine" v-model="block.data.answerMode" class="w-3.5 h-3.5 text-fuchsia-500">右侧横线</label>
         <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="paren" v-model="block.data.answerMode" class="w-3.5 h-3.5 text-fuchsia-500">题号后括号</label>
-        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.optionBox" class="w-3.5 h-3.5 text-fuchsia-500 rounded">A/B/C/D 底色</label>
+        <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.optionBox" class="w-3.5 h-3.5 text-fuchsia-500 rounded">选项字母底色</label>
         <div class="w-full flex items-center gap-2 border-t border-fuchsia-100 pt-2">
             <span class="text-xs font-bold text-fuchsia-700">下划线粗细：</span>
             <input type="range" min="1" max="4" step="1" v-model.number="block.data.underlineWeight" class="w-36 accent-fuchsia-500">
@@ -3352,7 +3369,7 @@
             <input v-model="item.opts[0]" class="flex-1 border-b outline-none text-sm" placeholder="A 单词[音]">
             <input v-model="item.opts[1]" class="flex-1 border-b outline-none text-sm" placeholder="B 单词[音]">
             <input v-model="item.opts[2]" class="flex-1 border-b outline-none text-sm" placeholder="C 单词[音]">
-            <input v-model="item.opts[3]" class="flex-1 border-b outline-none text-sm" placeholder="D 单词[音]">
+            <input v-if="block.data.showFourthOption" v-model="item.opts[3]" class="flex-1 border-b outline-none text-sm" placeholder="D 单词[音]">
             <input v-model="item.ans" class="w-12 border-b outline-none text-sm text-rose-600 text-center font-bold" placeholder="答案">
             <button @click="block.data.items.splice(idx,1)" class="text-rose-400 px-2 font-bold hover:text-rose-600">✕</button>
         </div>
@@ -5270,7 +5287,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
     <template v-for="(block, bIdx) in blocks" :key="block.id">
         <div
             class="worksheet-block-lineheight ws-block-font-scope relative"
-            :class="{ 'ws-custom-local-font': block.fontKey === 'custom', 'ws-block-font-size-enabled': block.contentFontSizeEnabled, 'ws-stacked-intro-block': block.type === 'stackedIntro', 'ws-continuous-flow': !block.keepTitleWithContent, 'ws-free-question-flow': !block.keepTitleWithContent, 'ws-source-lineheight-sync': block.data.syncSourceLineHeight }"
+            :class="{ 'ws-custom-local-font': block.fontKey === 'custom', 'ws-block-font-size-enabled': block.contentFontSizeEnabled, 'ws-stacked-intro-block': block.type === 'stackedIntro', 'ws-continuous-flow': !block.keepTitleWithContent, 'ws-free-question-flow': !block.keepTitleWithContent, 'ws-source-lineheight-sync': block.data.syncSourceLineHeight, 'ws-chart-no-questions': block.type === 'dataInterpretation' && !(block.data.items || []).length }"
             :style="[
                 block.keepTitleWithContent ? {'break-inside': 'avoid', 'page-break-inside': 'avoid'} : {},
                 {'--block-line-height': getBlockLineHeight(block), '--blank-line-width': getBlankLineWidth(block) + 'px', '--ws-block-content-font-size': getBlockContentFontSize(block) + 'px'},
@@ -5390,9 +5407,9 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                 </template>
 
                                                 <template v-else-if="block.type === 'dataInterpretation'">
-                                                    <div class="text-center font-sans text-lg font-black text-violet-800">{{ block.data.chartTitle }}</div>
+                                                    <div v-if="block.data.chartTitle" class="text-center font-sans text-lg font-black text-violet-800">{{ block.data.chartTitle }}</div>
                                                     <table class="ws-suite-table"><thead><tr><th v-for="(h,hIdx) in splitSuitePipe(block.data.headers)" :key="'chart-head-'+hIdx">{{ h }}</th></tr></thead><tbody><tr v-for="(row,rIdx) in block.data.rows" :key="'chart-preview-'+rIdx"><td v-for="(cell,cIdx) in splitSuitePipe(row.cells)" :key="cIdx">{{ cell }}</td></tr></tbody></table>
-                                                    <div class="ws-suite-question-list"><div v-for="(item, idx) in block.data.items" :key="'chart-question-'+idx" class="ws-suite-question"><div class="ws-suite-question-head"><span class="ws-suite-number">{{ idx+1 }}</span><span>{{ item.q }}</span></div><div class="ws-suite-answer-line" :style="getAnswerBlankStyle(block, item.a)"><span v-if="isAnswerMode">{{ item.a }}</span><span v-else>&nbsp;</span></div></div></div>
+                                                    <div v-if="block.data.items && block.data.items.length" class="ws-suite-question-list"><div v-for="(item, idx) in block.data.items" :key="'chart-question-'+idx" class="ws-suite-question"><div class="ws-suite-question-head"><span class="ws-suite-number">{{ idx+1 }}</span><span>{{ item.q }}</span></div><div class="ws-suite-answer-line" :style="getAnswerBlankStyle(block, item.a)"><span v-if="isAnswerMode">{{ item.a }}</span><span v-else>&nbsp;</span></div></div></div>
                                                 </template>
 
                                                 <template v-else-if="block.type === 'functionalText'">
@@ -6264,9 +6281,10 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                         <span v-if="block.data.answerMode === 'paren' && block.data.plainAnswerParentheses" class="kb-plain-answer-parens" style="display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap;margin-right:4px">(<span style="display:inline-block;min-width:28px;text-align:center;color:#e11d48">{{ (isAnswerMode || item.isEg) ? String(item.ans || '').toUpperCase() : '\u00a0' }}</span>)</span>
                                                         <div class="flex-1 min-w-0">
                                                             <div
-                                                                :class="(block.data.layout || 'twoCol') === 'oneLine' ? 'grid grid-cols-4 gap-x-4 gap-y-2' : ((block.data.layout || 'twoCol') === 'fourRows' ? 'grid grid-cols-1 gap-y-2' : 'grid grid-cols-2 gap-x-8 gap-y-2')"
+                                                                :class="(block.data.layout || 'twoCol') === 'oneLine' ? 'grid gap-x-4 gap-y-2' : ((block.data.layout || 'twoCol') === 'fourRows' ? 'grid grid-cols-1 gap-y-2' : 'grid grid-cols-2 gap-x-8 gap-y-2')"
+                                                                :style="(block.data.layout || 'twoCol') === 'oneLine' ? {gridTemplateColumns:'repeat('+(block.data.showFourthOption ? 4 : 3)+', minmax(0, 1fr))'} : {}"
                                                             >
-                                                                <div v-for="(opt, oIdx) in (item.opts || [])" :key="oIdx" class="flex items-baseline gap-2 min-w-0">
+                                                                <div v-for="(opt, oIdx) in (item.opts || []).slice(0, block.data.showFourthOption ? 4 : 3)" :key="oIdx" class="flex items-baseline gap-2 min-w-0">
                                                                     <span class="font-bold font-sans text-[17px] flex-shrink-0" :class="block.data.optionBox ? 'bg-fuchsia-100 text-fuchsia-700 rounded px-2 py-0.5 border border-fuchsia-200' : getOptColor(oIdx)">{{ ['A','B','C','D'][oIdx] }}.</span>
                                                                     <span class="text-slate-800 break-words" v-html="formatPhonicsChoiceWord(opt, block.data.underlineWeight)"></span>
                                                                 </div>
@@ -7713,6 +7731,7 @@ else if (type === 'phonicsChoice') {
         answerMode: 'rightLine',
         underlineWeight: 2,
         optionBox: false,
+        showFourthOption: true,
         items: [
             { isEg: false, opts: ['mountain[ou]', 'ground[ou]', 'towel[ow]', 'snow[ow]'], ans: 'D' },
             { isEg: false, opts: ['toothbrush[oo]', 'toothpaste[oo]', 'food[oo]', 'book[oo]'], ans: 'D' }
@@ -8917,6 +8936,7 @@ if (block.type === 'wordList') {
                     // Phonics Choice：辨音选择，单词[划线部分] / 单词[划线部分] | 答案
                     if (block.type === 'phonicsChoice') {
                         const arr = ensureItems();
+                        let hasFourthOption = false;
                         const cleanAns = (v) => String(v || '')
                             .replace(/答案|answer|ans|[:：.。]/gi, '')
                             .replace(/[\[\]（）()]/g, '')
@@ -8936,9 +8956,11 @@ if (block.type === 'wordList') {
                                 .map(x => x.trim())
                                 .filter(Boolean)
                                 .slice(0, 4);
+                            if (opts.length === 4 || ans === 'D') hasFourthOption = true;
                             while (opts.length < 4) opts.push('');
                             if (opts.some(Boolean)) arr.push({ isEg: false, opts, ans });
                         });
+                        block.data.showFourthOption = hasFourthOption;
                         return;
                     }
 
@@ -10389,6 +10411,7 @@ const getMatchPairs = (block) => {
                             // 关键修复：先用当前版本默认数据补齐旧备份缺失字段。
                             // 旧备份少了 items/images/qaList 等字段时，Vue 预览会中断，表现为“导入成功但不显示”。
                             const originalType = block.type || '';
+                            const sourceData = block.data && typeof block.data === 'object' ? block.data : {};
                             const mappedType = isLegacyTeacherGuideType(originalType) ? 'guideIntro' : (block.type || 'textQnA');
                             const def = getDefData(mappedType);
                             block = {
@@ -10609,6 +10632,13 @@ const getMatchPairs = (block) => {
                             }
 
                             if (block.type === 'phonicsChoice') {
+                                // 旧 JSON 未保存开关时，从实际第 4 项/答案推断；兼容旧版补出的空 D。
+                                if (!Object.prototype.hasOwnProperty.call(sourceData, 'showFourthOption')) {
+                                    block.data.showFourthOption = (block.data.items || []).some(item =>
+                                        String(item?.opts?.[3] || '').trim() || String(item?.ans || '').trim().toUpperCase() === 'D');
+                                } else {
+                                    block.data.showFourthOption = !!block.data.showFourthOption;
+                                }
                                 block.data.bulkInput = block.data.bulkInput || '';
                                 block.data.layout = block.data.layout || 'twoCol';
                                 block.data.answerMode = block.data.answerMode || 'rightLine';
@@ -12426,7 +12456,7 @@ const hasAnyImageInBlock = (block) => {
                         fromArray(d.items, item => {
                             const ans = String(item.ans || '').toUpperCase().trim();
                             const idx = ['A','B','C','D'].indexOf(ans);
-                            const opt = Array.isArray(item.opts) && idx >= 0 ? plainText(item.opts[idx].replace(/\[([^\]]+)\]/g, '$1')) : '';
+                            const opt = Array.isArray(item.opts) && idx >= 0 && item.opts[idx] ? plainText(item.opts[idx].replace(/\[([^\]]+)\]/g, '$1')) : '';
                             return ans ? `${ans}${opt ? '. ' + opt : ''}` : '';
                         });
                     } else if (block.type === 'oddOneOut') {
