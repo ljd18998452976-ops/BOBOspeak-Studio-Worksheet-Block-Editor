@@ -1998,6 +1998,26 @@
     break-before:auto !important; page-break-before:auto !important;
     break-after:auto !important; page-break-after:auto !important;
 }
+@media screen {
+    .ws-phonics-manual-break { grid-column: 1 / -1; height: 18px; border-top: 2px dashed #a78bfa; position: relative; }
+    .ws-phonics-manual-break::after { content: '打印从下一页开始'; position: absolute; top: -9px; left: 8px; padding: 0 5px; background: #fff; color: #7c3aed; font: 700 10px/16px Arial, sans-serif; }
+}
+@media print {
+    .hengshui-font.space-y-10 > .worksheet-block-lineheight.ws-manual-page-start {
+        break-before: page !important; page-break-before: always !important; margin-top: 0 !important;
+    }
+    .hengshui-font.space-y-10 > .worksheet-block-lineheight.ws-manual-page-start:first-child {
+        break-before: auto !important; page-break-before: auto !important;
+    }
+    .worksheet-block-lineheight.ws-phonics-verified-block > .ws-block-title,
+    .worksheet-block-lineheight.ws-phonics-verified-block > .ws-block-subtitle {
+        break-after: avoid !important; page-break-after: avoid !important;
+    }
+    .ws-phonics-verified .phonics-chart-grid > .ws-phonics-manual-break {
+        display: block !important; width: 100% !important; height: 1px !important;
+        break-before: page !important; page-break-before: always !important;
+    }
+}
 </style>
 <style id="ws-compact-source-line-defaults">
 /* Match imported source text to the same compact/reading/phonics policy as native blocks. */
@@ -2190,6 +2210,11 @@
             class="w-3.5 h-3.5 text-blue-500 rounded focus:ring-0"
         >
         标题跟随题目跳页
+    </label>
+
+    <label v-if="!['unitEvidence', 'fullPageImage'].includes(block.type)" class="ml-[5.5rem] mt-1 flex items-center gap-1.5 cursor-pointer w-max text-xs font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded px-2 py-1">
+        <input type="checkbox" v-model="block.pageBreakBefore" class="w-3.5 h-3.5 text-violet-500 rounded focus:ring-0">
+        从新页开始（打印）
     </label>
 
     <div class="ml-[5.5rem] mt-1 flex flex-wrap items-center gap-2 bg-amber-50 border border-amber-100 rounded px-2 py-1 w-max">
@@ -4254,6 +4279,10 @@
                         <div class="space-y-1"><label class="text-[11px] text-slate-500">板块底部来源备注（仅显示一次）</label><input v-model="block.data.sourceNote" class="w-full border rounded px-2 py-1 text-xs" placeholder="发音参考来源"></div>
                         <div v-for="(item, idx) in block.data.items" :key="'phonics-item-' + idx" class="bg-white border border-lime-200 rounded-xl p-4 space-y-3 relative">
                             <button @click="block.data.items.splice(idx, 1)" class="absolute top-2 right-2 text-rose-400 hover:text-rose-600 text-xs font-bold px-2 py-1 bg-rose-50 rounded">删除</button>
+                            <label v-if="block.data.verifiedPhonics && idx > 0" class="flex items-center gap-1.5 cursor-pointer w-max text-xs font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded px-2 py-1">
+                                <input type="checkbox" v-model="item.pageBreakBefore" class="w-3.5 h-3.5 text-violet-500 rounded focus:ring-0">
+                                从这一组／词前换页（打印）
+                            </label>
                             <div class="grid grid-cols-2 gap-3">
                                 <div>
                                     <label class="text-[11px] font-bold text-slate-500 block mb-1">主词</label>
@@ -5287,7 +5316,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
     <template v-for="(block, bIdx) in blocks" :key="block.id">
         <div
             class="worksheet-block-lineheight ws-block-font-scope relative"
-            :class="{ 'ws-custom-local-font': block.fontKey === 'custom', 'ws-block-font-size-enabled': block.contentFontSizeEnabled, 'ws-stacked-intro-block': block.type === 'stackedIntro', 'ws-continuous-flow': !block.keepTitleWithContent, 'ws-free-question-flow': !block.keepTitleWithContent, 'ws-source-lineheight-sync': block.data.syncSourceLineHeight, 'ws-chart-no-questions': block.type === 'dataInterpretation' && !(block.data.items || []).length }"
+            :class="{ 'ws-custom-local-font': block.fontKey === 'custom', 'ws-block-font-size-enabled': block.contentFontSizeEnabled, 'ws-stacked-intro-block': block.type === 'stackedIntro', 'ws-continuous-flow': !block.keepTitleWithContent, 'ws-free-question-flow': !block.keepTitleWithContent, 'ws-source-lineheight-sync': block.data.syncSourceLineHeight, 'ws-chart-no-questions': block.type === 'dataInterpretation' && !(block.data.items || []).length, 'ws-manual-page-start': block.pageBreakBefore === true, 'ws-phonics-verified-block': block.type === 'phonicsTree' && block.data.verifiedPhonics === true }"
             :style="[
                 block.keepTitleWithContent ? {'break-inside': 'avoid', 'page-break-inside': 'avoid'} : {},
                 {'--block-line-height': getBlockLineHeight(block), '--blank-line-width': getBlankLineWidth(block) + 'px', '--ws-block-content-font-size': getBlockContentFontSize(block) + 'px'},
@@ -6093,7 +6122,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
 
                                             <div v-else-if="block.type === 'phonicsTree'" class="px-2 ws-phonics-chart" :class="block.data.verifiedPhonics ? 'ws-phonics-verified' : 'break-inside-avoid'">
                                                 <div class="phonics-chart-grid grid gap-x-5 gap-y-8" :style="{ gridTemplateColumns: `repeat(${Math.max(2, Math.min(4, block.data.cols || 3))}, minmax(0, 1fr))` }">
-                                                    <template v-for="(item, idx) in block.data.items" :key="'phonics-preview-' + idx"><div v-if="item.groupTitle" class="col-span-full text-left text-[13px] font-bold text-slate-500" style="border-bottom: 1px solid #d6e1cb; padding-bottom: 3px;">{{ item.groupTitle }}</div><div class="phonics-card flex flex-col items-center text-center break-inside-avoid" :style="{ '--phonics-line': getPhonicsThemeColors().line, gridColumn: item.wideCard ? 'span 2' : undefined }">
+                                                    <template v-for="(item, idx) in block.data.items" :key="'phonics-preview-' + idx"><div v-if="block.data.verifiedPhonics && item.pageBreakBefore && idx > 0" class="ws-phonics-manual-break col-span-full" aria-hidden="true"></div><div v-if="item.groupTitle" class="col-span-full text-left text-[13px] font-bold text-slate-500" style="border-bottom: 1px solid #d6e1cb; padding-bottom: 3px;">{{ item.groupTitle }}</div><div class="phonics-card flex flex-col items-center text-center break-inside-avoid" :style="{ '--phonics-line': getPhonicsThemeColors().line, gridColumn: item.wideCard ? 'span 2' : undefined }">
                                                         <div v-if="item.img" class="phonics-card-image mb-3 overflow-hidden flex items-center justify-center" :style="{ width: (block.data.imageSize || 82) + 'px', height: (block.data.imageSize || 82) + 'px' }">
                                                             <img :src="item.img" class="max-w-full max-h-full object-contain" :style="getBlockImgStyle(block)">
                                                         </div>
@@ -7448,6 +7477,7 @@ const TEACHER_GUIDE_CONTENT_DEFAULT_PAGES = ["\n<div class=\"tg-title\">《教�
     bulkInput: '', 
     bulkAns: '',
     keepTitleWithContent: false,
+    pageBreakBefore: false,
     showPoints: false,
     points: '',
     practiceTipEnabled: false,
@@ -10429,6 +10459,7 @@ const getMatchPairs = (block) => {
                                 }
                             };
                             block.keepTitleWithContent = !!block.keepTitleWithContent;
+                            block.pageBreakBefore = !!block.pageBreakBefore;
                             block.showPoints = !!block.showPoints;
                             block.points = block.points ?? '';
                             block.practiceTipEnabled = !!block.practiceTipEnabled;
