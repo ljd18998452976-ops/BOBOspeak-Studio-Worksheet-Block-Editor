@@ -170,11 +170,29 @@
         @media print {
             .ws-phonics-verified { break-inside: auto !important; page-break-inside: auto !important; }
             /* CSS grid can drop its final row when fragmented inside the worksheet print table. */
-            .ws-phonics-verified .phonics-chart-grid { display: block !important; }
+            .ws-phonics-verified .phonics-chart-grid {
+                display: block !important;
+                orphans: 1 !important;
+                widows: 1 !important;
+            }
             .ws-phonics-verified .phonics-chart-grid > .phonics-card {
                 display: inline-flex !important; width: 49%; box-sizing: border-box;
-                vertical-align: top; margin: 0 0 20px; break-inside: avoid !important; page-break-inside: avoid !important;
+                vertical-align: top; margin: 0 0 2px !important; padding: 1px 3px !important;
+                break-inside: avoid !important; page-break-inside: avoid !important;
             }
+            .ws-phonics-verified .phonics-card-image {
+                width: 40px !important; height: 40px !important; margin-bottom: 2px !important;
+            }
+            .ws-phonics-verified .phonics-card > .phonics-node-box {
+                padding: 1px 7px !important; font-size: 15px !important;
+            }
+            .ws-phonics-verified .phonics-node-box { padding: 1px 5px !important; line-height: 1.2 !important; }
+            .ws-phonics-verified .phonics-leaf-box { padding: 1px 2px !important; line-height: 1.2 !important; }
+            .ws-phonics-verified .phonics-stem { height: 3px !important; }
+            .ws-phonics-verified .phonics-tree-branch { padding-top: 3px !important; gap: 0 !important; }
+            .ws-phonics-verified .phonics-tree-branch::before { height: 3px !important; }
+            .ws-phonics-verified .phonics-note-box { margin-top: 0 !important; font-size: 10px !important; }
+            .ws-phonics-verified .ws-phonics-ipa { margin-top: 1px !important; font-size: 11px !important; }
             .ws-phonics-verified .phonics-chart-grid > .col-span-full {
                 display: block !important; width: 100%; margin: 6px 0 12px;
                 break-after: avoid !important; page-break-after: avoid !important;
