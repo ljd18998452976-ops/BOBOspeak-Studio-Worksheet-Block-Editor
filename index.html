@@ -200,6 +200,7 @@
         }
         /* The U5 preview and printed chart use the same card scale. */
         /* Give the bottom sound tiles a little more breathing room in both preview and print. */
+        .main-print-table:has(.ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"]) { table-layout: fixed; }
         .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row { gap: 10px; }
         .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row.has-branch > .phonics-tree-branch::after { left: -5px; right: -5px; }
         .ws-phonics-verified[data-block-id="KB3_U05_PHONICS_SPLIT_UK_20261224"] .phonics-tree-branch > .phonics-tree-row.has-branch > .phonics-tree-branch:first-child::after { left: 50%; }
@@ -1642,6 +1643,10 @@
 }
 .ws-suite-table th { background: #eef2ff; color: #3730a3; font-weight: 900; }
 .ws-suite-table th, .ws-suite-table td { border: 1px solid #cbd5e1; padding: 8px 9px; text-align: left; }
+.ws-suite-table.ws-suite-many-cols { width: calc(100% - 10px); table-layout: fixed; }
+.ws-suite-table.ws-suite-many-cols th { font-size: 13px; padding: 6px 4px; overflow-wrap: anywhere; }
+.ws-suite-table.ws-suite-many-cols td { font-size: 14px; padding: 6px 4px; overflow-wrap: anywhere; }
+.ws-listen-yesno > .flex > .leading-snug { font-size: 14.5px !important; }
 .ws-suite-form {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5523,7 +5528,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
 
                                                 <template v-else-if="block.type === 'dataInterpretation'">
                                                     <div v-if="block.data.chartTitle" class="text-center font-sans text-lg font-black text-violet-800">{{ block.data.chartTitle }}</div>
-                                                    <table class="ws-suite-table"><thead><tr><th v-for="(h,hIdx) in splitSuitePipe(block.data.headers)" :key="'chart-head-'+hIdx">{{ h }}</th></tr></thead><tbody><tr v-for="(row,rIdx) in block.data.rows" :key="'chart-preview-'+rIdx"><td v-for="(cell,cIdx) in splitSuitePipe(row.cells)" :key="cIdx">{{ cell }}</td></tr></tbody></table>
+                                                    <table class="ws-suite-table" :class="splitSuitePipe(block.data.headers).length > 5 ? 'ws-suite-many-cols' : ''"><thead><tr><th v-for="(h,hIdx) in splitSuitePipe(block.data.headers)" :key="'chart-head-'+hIdx">{{ h }}</th></tr></thead><tbody><tr v-for="(row,rIdx) in block.data.rows" :key="'chart-preview-'+rIdx"><td v-for="(cell,cIdx) in splitSuitePipe(row.cells)" :key="cIdx">{{ cell }}</td></tr></tbody></table>
                                                     <div v-if="block.data.items && block.data.items.length" class="ws-suite-question-list"><div v-for="(item, idx) in block.data.items" :key="'chart-question-'+idx" class="ws-suite-question"><div class="ws-suite-question-head"><span class="ws-suite-number">{{ idx+1 }}</span><span>{{ item.q }}</span></div><div class="ws-suite-answer-line" :style="getAnswerBlankStyle(block, item.a)"><span v-if="isAnswerMode">{{ item.a }}</span><span v-else>&nbsp;</span></div></div></div>
                                                 </template>
 
@@ -5610,7 +5615,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                 </div>
                                             </div>
 
-                                            <div v-else-if="['readWrite', 'listenYesNo'].includes(block.type)" class="space-y-4 pl-2">
+                                            <div v-else-if="['readWrite', 'listenYesNo'].includes(block.type)" class="space-y-4 pl-2" :class="block.type === 'listenYesNo' ? 'ws-listen-yesno' : ''">
                                                 <div
                                                     v-for="(item, idx) in block.data.items"
                                                     :key="idx"
