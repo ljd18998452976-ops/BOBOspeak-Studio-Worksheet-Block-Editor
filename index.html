@@ -294,6 +294,10 @@
         .phonics-tree-row.has-branch::before { content: ''; position: absolute; top: 0; left: 12%; right: 12%; height: 2px; border-radius: 999px; background: var(--phonics-line, #48b8e9); }
         .phonics-tree-branch { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1 1 0; min-width: 0; padding-top: 12px; }
         .phonics-tree-branch::before { content: ''; position: absolute; top: 0; width: 2px; height: 12px; border-radius: 999px; background: var(--phonics-line, #48b8e9); }
+        /* The practice copy keeps the real tree data and the exact box geometry. */
+        .ws-phonics-practice .phonics-tree-branch > .phonics-node-box span,
+        .ws-phonics-practice .phonics-tree-branch > .phonics-leaf-box span { visibility: hidden !important; }
+        .ws-phonics-practice-title { margin: 18px 0 8px; padding-bottom: 3px; border-bottom: 1px solid #d6e1cb; color: #597088; font-size: 13px; font-weight: 700; break-after: avoid; }
 
         @media print {
             @page { margin: 0; size: A4; } 
@@ -4396,6 +4400,7 @@
                                 <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showPhrase" class="w-3.5 h-3.5 text-lime-500 rounded"> 显示完整词组</label>
                                 <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showNote" class="w-3.5 h-3.5 text-lime-500 rounded"> 显示备注</label>
                                 <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showExamples" class="w-3.5 h-3.5 text-lime-500 rounded"> 显示同类例词</label>
+                                <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-lime-800"><input type="checkbox" v-model="block.data.pairedPractice" class="w-3.5 h-3.5 text-lime-500 rounded"> 完整拆分 + 挖空练习（成对）</label>
                             </div>
                             <div class="flex justify-end">
                                 <button @click="generateBulkItems(block)" class="px-4 py-2 bg-lime-500 text-white text-sm font-bold rounded shadow hover:bg-lime-600 transition">一键生成 / 导入</button>
@@ -6247,7 +6252,9 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
 
 
                                             <div v-else-if="block.type === 'phonicsTree'" class="px-2 ws-phonics-chart" :class="block.data.verifiedPhonics ? 'ws-phonics-verified' : 'break-inside-avoid'" :data-block-id="block.id" :style="{ '--phonics-image-size': (block.data.imageSize || 82) + 'px' }">
-                                                <div class="phonics-chart-grid">
+                                                <template v-for="practiceVersion in (block.data.pairedPractice ? [false, true] : [false])" :key="'phonics-version-' + practiceVersion">
+                                                <div v-if="practiceVersion" class="ws-phonics-practice-title">Phonics Split Chart · Write and Say</div>
+                                                <div class="phonics-chart-grid" :class="practiceVersion ? 'ws-phonics-practice' : ''">
                                                     <template v-for="(row, rowIdx) in buildPhonicsChartRows(block.data.items, block.data.cols, block.id, isAnswerMode, block.data.verifiedPhonics)" :key="'phonics-row-' + rowIdx"><div v-if="row.type === 'break'" class="ws-phonics-manual-break" aria-hidden="true"></div><div v-else-if="row.type === 'title'" class="phonics-group-title text-left text-[13px] font-bold text-slate-500" style="border-bottom: 1px solid #d6e1cb; padding-bottom: 3px;">{{ row.title }}</div><div v-else class="phonics-card-row" :style="{ gridTemplateColumns: `repeat(${row.columns}, minmax(0, 1fr))` }"><div v-for="(item, idx) in row.items" :key="'phonics-preview-' + rowIdx + '-' + idx" class="phonics-card flex flex-col items-center text-center break-inside-avoid" :data-phonics-branch-count="parsePhonicsTreeNodes(item.structure, item.word).length" :data-phonics-word="(item.word || '').trim().toLowerCase()" :style="{ '--phonics-line': getPhonicsThemeColors().line, gridColumn: item.wideCard ? 'span 2' : undefined }">
                                                         <div v-if="item.img" class="phonics-card-image mb-3 overflow-hidden flex items-center justify-center" :style="{ width: (block.data.imageSize || 82) + 'px', height: (block.data.imageSize || 82) + 'px' }">
                                                             <img :src="item.img" class="max-w-full max-h-full object-contain" :style="getBlockImgStyle(block)">
@@ -6265,6 +6272,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                         </div>
                                                     </div></div></template>
                                                 </div>
+                                                </template>
                                                 <p v-if="block.data.sourceNote" class="ws-phonics-source"><a :href="block.data.sourceUrl || 'https://dictionary.cambridge.org/pronunciation/'" target="_blank" rel="noopener">{{ block.data.sourceNote }}</a></p>
                                             </div>
 
