@@ -2052,6 +2052,17 @@
 .ws-numbered-blank { display:inline-flex; align-items:baseline; vertical-align:baseline; max-width:100%; gap:1px; }
 .ws-numbered-blank > .ws-blank-line { margin-left:2px; margin-right:2px; border-bottom-width:1px; }
 .ws-compact-fill { text-align:left !important; word-spacing:normal; }
+.ws-listen-song-grid { display:grid; grid-template-columns:var(--ws-song-picture-width, 36%) minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+.ws-listen-song-grid > * { min-width:0; }
+.ws-listen-song-grid .ws-listen-image-box { width:100%; margin:0; }
+.ws-listen-song-column { overflow-wrap:anywhere; }
+.ws-listen-song-stanza + .ws-listen-song-stanza { margin-top:16px; }
+.ws-compact-fill:has(> .ws-listen-song-grid) { container-type:inline-size; }
+@container (max-width:650px) {
+    .ws-listen-song-grid { gap:10px; }
+    .ws-listen-song-column { font-size:15.5px; }
+    .ws-listen-song-stanza + .ws-listen-song-stanza { margin-top:12px; }
+}
 .ws-blank-number { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:auto; min-width:5px; height:auto; box-sizing:border-box; border:0 !important; border-radius:0; background:transparent !important; color:#64748b !important; font:500 8px/1 Arial,sans-serif; font-size:8px !important; line-height:1 !important; position:relative; top:-0.48em; vertical-align:baseline; }
 @media screen {
     .ws-editor-toolbar > div:first-child { flex-direction:column; align-items:stretch; gap:10px; }
@@ -4209,6 +4220,7 @@
                             <span class="text-xs font-bold text-indigo-700">排版切换 v9.1:</span>
                             <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="row" v-model="block.data.layout" class="w-3.5 h-3.5 text-indigo-500"> 左右排版 (图片环绕，文字自动补左侧留白)</label>
                             <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="radio" value="col" v-model="block.data.layout" class="w-3.5 h-3.5 text-indigo-500"> 上下排版 (图上文下)</label>
+                            <label v-if="block.data.img && block.data.layout !== 'col' && block.source?.kind !== 'pictureTalkPreserved'" class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.textTwoColumns" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0" data-testid="listen-text-two-columns"> 短行文字双栏（图片左、文字两栏）</label>
                             <span class="h-4 border-l border-indigo-200"></span>
                             <label class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" v-model="block.data.showKeywordBank" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0"> 显示关键词词库</label>
                             <label v-if="block.source && block.source.kind === 'pictureTalkPreserved'" class="flex items-center gap-1.5 cursor-pointer text-xs font-bold text-slate-600"><input type="checkbox" :checked="block.data.pictureTalkGroupDividers !== false" @change="block.data.pictureTalkGroupDividers = $event.target.checked" class="w-3.5 h-3.5 text-indigo-500 rounded focus:ring-0" data-testid="picture-talk-group-dividers"> 看图说话逐句细线</label>
@@ -4223,7 +4235,7 @@
                                 <span class="text-xs font-bold text-indigo-700">左右排版图片宽度：</span>
                                 <input type="range" min="20" max="60" step="1" v-model.number="block.data.listenImgWidth" class="w-44 accent-indigo-500">
                                 <input type="number" min="20" max="60" step="1" v-model.number="block.data.listenImgWidth" class="w-20 border border-indigo-200 rounded px-2 py-1 text-xs text-center outline-none focus:border-indigo-400">
-                                <span class="text-[11px] text-slate-500">默认 35%，文字超过图片高度后会自动顺移到左侧留白</span>
+                                <span class="text-[11px] text-slate-500">默认 35%；双栏模式下，图片左侧、文字分列填满右侧</span>
                             </div>
                             <details v-if="getListenBlankEntries(block).length" class="w-full border-t border-indigo-100 pt-2" data-testid="listen-blank-width-panel">
                                 <summary class="cursor-pointer text-xs font-bold text-indigo-700">每空单独调节（共 {{ getListenBlankEntries(block).length }} 空）</summary>
@@ -6291,6 +6303,12 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                                                         <div class="ws-picture-talk-grid ws-picture-talk-top-grid" v-html="renderPictureTalkBody(block, 'top')"></div>
                                                     </div>
                                                     <div class="ws-picture-talk-grid ws-picture-talk-bottom-grid" v-html="renderPictureTalkBody(block, 'bottom')"></div>
+                                                </template>
+                                                <template v-else-if="block.type === 'listenFill' && block.data.img && block.data.layout !== 'col' && block.data.textTwoColumns">
+                                                    <div class="ws-listen-song-grid" :style="{'--ws-song-picture-width': Math.max(20, Math.min(45, Number(block.data.listenImgWidth) || 35)) + '%'}">
+                                                        <div class="ws-listen-image-box break-inside-avoid"><img :src="block.data.img" class="block w-full max-w-full h-auto object-contain rounded-xl shadow-sm border border-slate-200"></div>
+                                                        <div v-for="(column, columnIndex) in renderListenTextColumns(block)" :key="'listen-text-column-'+columnIndex" class="ws-listen-song-column" v-html="column"></div>
+                                                    </div>
                                                 </template>
                                                 <template v-else-if="(block.type === 'listenFill' && block.data.layout !== 'col') || (block.type === 'listenComp' && block.data.compImageFloat && !block.data.compImageOnTop)">
                                                     <div v-if="block.data.img" class="ws-listen-image-box float-left break-inside-avoid" :style="getListenImageBoxStyle(block, true)">
@@ -9815,6 +9833,16 @@ if (block.type === 'wordList') {
                     }).join('');
                 };
 
+                const renderListenTextColumns = (block) => {
+                    // Split the already-rendered text, keeping blank numbering and colour consistent.
+                    const html = renderPictureTalkBody(block);
+                    let groups = html.split(/(?:<br\s*\/?\s*>\s*){2,}/i).filter(group => group.trim());
+                    if (groups.length < 2) groups = html.split(/<br\s*\/?\s*>/i).filter(group => group.trim());
+                    const midpoint = Math.ceil(groups.length / 2);
+                    const renderColumn = parts => parts.map(group => `<div class="ws-listen-song-stanza">${group}</div>`).join('');
+                    return [renderColumn(groups.slice(0, midpoint)), renderColumn(groups.slice(midpoint))];
+                };
+
                 const replaceKw = (t, k, clr, hEg, isAns, block = null) => {
                     if (!t) return '';
                     let pt = prepareKwText(t, k, clr);
@@ -12744,7 +12772,7 @@ const hasAnyImageInBlock = (block) => {
                     getAlignedNumberRows, getAlignedCircleRow, supportsCompactBlanks, usesAutoBlankWidth, getAnswerBlankStyle, getAnswerBlankCss, setAutoBlankWidth, getListenBlankEntries, getListenBlankWidth, hasListenBlankWidth, setListenBlankWidth, resetListenBlankWidths, autoSizeListenBlanks,
                     themes, uiTheme, setUiTheme, isAnswerMode, answerOnlyMode, setPreviewMode, answerOnlyBlocks, questionTypes, comprehensiveTypeIds, questionTypeCategories, filteredQuestionTypes, typeSearch, activeTypeCategory, lastAddedTypeId, typePanelOpen, difficultyOptions, assessmentLabelOptions, blockFontOptions, globalData, blocks, addBlock, removeBlock, clearAllBlocks, clearBlockContent, moveBlock, fillPU2GuideIntro, resetTeacherGuideContent, generateGuideIntroItems, generateUnitEvidenceSections, moveSubItem, addItem, addSuiteItem, quickTags, insertTransformTag, applyUnderline, generateBulkItems, generateDefaultPhonicsWords, generateDefaultPhonicsSentences, getBlockLineHeight, getBlankLineWidth, getWritingBankLineHeight, getWritingScaffoldLineHeight, getBulkGuide, getBulkPlaceholder,
                     getSecName, getPreviewBlockTitle, getSecZhName, getSecBg, getSecColor, getBlockFontStyle, getPhonicsRuleFontStyle, getBlockContentFontSize, getFontSizeStyle, getPhonicsFamilyBoardStyle, getPhonicsFamilyHeaderStyle, getPhonicsFamilyLabelStyle, uploadBlockFont, clearBlockCustomFont, getOptColor, getCatColor, getDefaultBlockLineHeight, applyCompactLineDefaults, preservesWritingSpacing, getBlockDifficulty, isBlockLabelOn, getQrSize, hasPracticeTip, splitEvidenceItems, splitEvidenceBilingual, hasItemImages, getIndexStr, getComicQIndex, parseCorrectMistake, parseWrongResponseDialogue, formatWritingWordsBank, groupFlashcardRows, isFlashcardRowStarter, groupLiteratureCharacters,
-                    parsePipe, parseBasicBlank, parseBracketLines, replaceKw, renderPictureTalkBody, pMc, pTransform, pOdd, parseWordForm, parseCircleWord, parseGrammarColor, parsePhonicsText, parsePhonicsHeading, parsePhonicsWordList, parsePhonicsReviewText, formatPhonicsSourceHtml, formatPhonicsRuleNote, formatPhonicsSymbolText, formatPhonicsFamilyWord, parseLitGrammarHighlight, getLitGrammarImgStyle, getVocabularyPhonics, formatVocabularyPhonics, parsePhonicsTreeNodes, getPhonicsThemeColors, getPhonicsTokenStyle, splitPhonicsExamples, formatPhonicsExampleWord,
+                    parsePipe, parseBasicBlank, parseBracketLines, replaceKw, renderPictureTalkBody, renderListenTextColumns, pMc, pTransform, pOdd, parseWordForm, parseCircleWord, parseGrammarColor, parsePhonicsText, parsePhonicsHeading, parsePhonicsWordList, parsePhonicsReviewText, formatPhonicsSourceHtml, formatPhonicsRuleNote, formatPhonicsSymbolText, formatPhonicsFamilyWord, parseLitGrammarHighlight, getLitGrammarImgStyle, getVocabularyPhonics, formatVocabularyPhonics, parsePhonicsTreeNodes, getPhonicsThemeColors, getPhonicsTokenStyle, splitPhonicsExamples, formatPhonicsExampleWord,
 getTeacherGuideSectionControls, setTeacherGuideSectionLineHeight, normalizeTeacherGuideSectionStyles, getPreservedFigureImageControls, setPreservedFigureImageWidth, hasPictureTalkImage, normalizePictureTalkPageHtml,
 getParsedMissing, getShuffledMatch, getOptionLetter, getMatchAns, getMatchPairs, pClilPassageA, pClilPassageB, pClilChoice, getQrSize, getBlockQrs, getQrTitlePadding, parseSpeakingBlank, getParsedBranches, parseSpeakingPointRows, parseSpeakingLineRows, parseSpeakingLinePairs, getSpeakingTopics, ensureSpeakingTopics, getParsedSpeakingPoints, getParsedSpeakingLines, generateLiteratureGrammar, formatLookReadNumber2Text, formatPhonicsChoiceWord, getBlockImgStyle, getLookAnswerCompactImageStyle, getListenImageTextGap, getListenImageBoxStyle, getMcImageLayout, getChooseSideImgBoxStyle, getGrammarFocusImgStyle, getStackedIntroColor, getStackedIntroBorder, getStackedIntroGap, getStackedIntroCardStackGap, getStackedIntroImageBoxWidth, getStackedIntroImageBoxHeight, getStackedIntroImageTransform, getStackedIntroCardSideGap, ensureStackedIntroCards, getStackedIntroCards, getFirstStackedIntroCard, addStackedIntroCard, removeStackedIntroCard, hasAnyImageInBlock, hasWordBankArea, getWordBankFlexStyle, getWordBankBoxStyle, formatWordBankText, getWritingWordBankGroups, getWordBankCategoryStyle, getLRQuestionWidth, getLRAnswerWidth, getLRGap,
                     compressAndUpload, uploadAudio, compressFilesToDataUrls, handleStackedIntroUpload, moveStackedIntroImage, sendStackedIntroImageToFront, sendStackedIntroImageToBack, removeStackedIntroImage, handleLogoUpload, splitSuiteLines, pSuiteMc, splitSuitePipe, parseSuiteCloze, getWordSearchGrid, getBingoCells, getWordGamePairs, saveLocal, restoreLocal, exportToFile, triggerImport, triggerAppendImport, triggerBookletImport, appendFromFiles, importBookletFromFiles, importFromFile, prepareBlockFontsForPrint, printPdf, onDragStart, onDrop, onDragEnd, dragEnabledIndex
