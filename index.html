@@ -6580,7 +6580,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
     :style="{ gridTemplateColumns: `repeat(${block.data.cols || 4}, minmax(0, 1fr))` }"
 >
     <div 
-        v-for="(item, idx) in getParsedMissing(block)" 
+        v-for="(item, idx) in getFixedParsedMissing(block)" 
         :key="idx" 
         class="flex flex-col items-center justify-end text-[17px] relative break-inside-avoid"
     >
@@ -6603,6 +6603,7 @@ What is it doing? | It is [running]."></textarea><div class="text-[10px] text-sl
                     v-else-if="part.isGap" 
                     class="inline-block border-b border-slate-800 w-5 mx-[1px] text-center align-baseline pb-[1px] leading-none font-normal"
                     :class="(item.isEg && !isAnswerMode) ? 'text-slate-500' : 'text-rose-600'"
+                    :style="part.isFixedGap ? { width: '90px', minWidth: '90px' } : {}"
                 >
                     <span v-if="isAnswerMode || item.isEg">{{ part.char }}</span>
                     <span v-else>&nbsp;</span>
@@ -10131,6 +10132,23 @@ const parseLitGrammarHighlight = (t) => t
     : '';
                 
                 const getParsedMissing = (block) => block.data.items.map(item => { if(!item.word)return{img:item.img, parts:[], isEg:item.isEg}; let parts=[]; if(item.word.includes('[')){let regex=/\[(.*?)\]|([^\[\]]+)/g;let match;while((match=regex.exec(item.word))!==null){if(match[1])match[1].split('').forEach(c=>parts.push({char:c,isGap:true}));else if(match[2])match[2].split('').forEach(c=>parts.push({char:c,isGap:false}));}}else{const wordLow=item.word.toLowerCase();let isGap=new Array(item.word.length).fill(false);if(!item.target){const vowels=new Set(['a','e','i','o','u']);for(let i=0;i<item.word.length;i++)if(vowels.has(wordLow[i]))isGap[i]=true;}else{item.target.split(/[\/／,，、]+/).map(s=>s.trim().toLowerCase()).filter(s=>s).forEach(t=>{let idx=wordLow.indexOf(t);while(idx!==-1){for(let i=0;i<t.length;i++)isGap[idx+i]=true;idx=wordLow.indexOf(t,idx+1);}});}parts=item.word.split('').map((c,i)=>({char:c,isGap:isGap[i]}));} return {img:item.img, parts, isEg:item.isEg}; });
+                const getFixedParsedMissing = (block) => {
+                    const rows = getParsedMissing(block);
+                    if (!block.data.singleGapLine) return rows;
+                    return rows.map(row => {
+                        const parts = [];
+                        for (const part of row.parts) {
+                            if (part.isGap && parts.length && parts[parts.length - 1].isFixedGap) {
+                                parts[parts.length - 1].char += part.char;
+                            } else if (part.isGap) {
+                                parts.push({ char: part.char, isGap: true, isFixedGap: true });
+                            } else {
+                                parts.push(part);
+                            }
+                        }
+                        return { ...row, parts };
+                    });
+                };
                 const getShuffledMatch = (block) => { let w=block.data.items.map(i=>i.word).filter(x=>x); let n=w.length; if(n<=1)return w; let s=0, str=(block.id||'')+w.join(''); for(let i=0;i<str.length;i++) s=Math.imul(31,s)+str.charCodeAt(i)|0; let rand=()=>{s=Math.imul(s,1664525)+1013904223|0; return (s>>>0)/4294967296;}; let r=[...w], ok=false, tries=0; while(!ok && tries<50){ for(let i=n-1;i>0;i--){let j=Math.floor(rand()*(i+1)); [r[i],r[j]]=[r[j],r[i]];} ok=true; for(let i=0;i<n;i++)if(r[i]===w[i]){ok=false;break;} tries++; } if(!ok){ r=[...w]; let shift = Math.floor(rand()*(n-1))+1; r=r.slice(shift).concat(r.slice(0,shift)); } return r; };
                const getOptionLetter = (idx) => {
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -12867,7 +12885,7 @@ const hasAnyImageInBlock = (block) => {
                     getSecName, getPreviewBlockTitle, getSecZhName, getSecBg, getSecColor, getBlockFontStyle, getPhonicsRuleFontStyle, getBlockContentFontSize, getFontSizeStyle, getPhonicsFamilyBoardStyle, getPhonicsFamilyHeaderStyle, getPhonicsFamilyLabelStyle, uploadBlockFont, clearBlockCustomFont, getOptColor, getCatColor, getDefaultBlockLineHeight, applyCompactLineDefaults, preservesWritingSpacing, getBlockDifficulty, isBlockLabelOn, getQrSize, hasPracticeTip, splitEvidenceItems, splitEvidenceBilingual, hasItemImages, getIndexStr, getComicQIndex, parseCorrectMistake, parseWrongResponseDialogue, formatWritingWordsBank, groupFlashcardRows, isFlashcardRowStarter, groupLiteratureCharacters,
                     parsePipe, parseBasicBlank, parseBracketLines, replaceKw, renderPictureTalkBody, renderListenTextColumns, pMc, pTransform, pOdd, parseWordForm, parseCircleWord, parseGrammarColor, parsePhonicsText, parsePhonicsHeading, parsePhonicsWordList, parsePhonicsReviewText, formatPhonicsSourceHtml, formatPhonicsRuleNote, formatPhonicsSymbolText, formatPhonicsFamilyWord, parseLitGrammarHighlight, getLitGrammarImgStyle, getVocabularyPhonics, formatVocabularyPhonics, parsePhonicsTreeNodes, buildPhonicsChartRows, buildPhonicsDisplayRows, getPhonicsThemeColors, getPhonicsTokenStyle, splitPhonicsExamples, formatPhonicsExampleWord,
 getTeacherGuideSectionControls, setTeacherGuideSectionLineHeight, normalizeTeacherGuideSectionStyles, getPreservedFigureImageControls, setPreservedFigureImageWidth, hasPictureTalkImage, normalizePictureTalkPageHtml,
-getParsedMissing, getShuffledMatch, getOptionLetter, getMatchAns, getMatchPairs, pClilPassageA, pClilPassageB, pClilChoice, getQrSize, getBlockQrs, getQrTitlePadding, parseSpeakingBlank, getParsedBranches, parseSpeakingPointRows, parseSpeakingLineRows, parseSpeakingLinePairs, getSpeakingTopics, ensureSpeakingTopics, getParsedSpeakingPoints, getParsedSpeakingLines, generateLiteratureGrammar, formatLookReadNumber2Text, formatPhonicsChoiceWord, getBlockImgStyle, getLookAnswerCompactImageStyle, getListenImageTextGap, getListenImageBoxStyle, getMcImageLayout, getChooseSideImgBoxStyle, getGrammarFocusImgStyle, getStackedIntroColor, getStackedIntroBorder, getStackedIntroGap, getStackedIntroCardStackGap, getStackedIntroImageBoxWidth, getStackedIntroImageBoxHeight, getStackedIntroImageTransform, getStackedIntroCardSideGap, ensureStackedIntroCards, getStackedIntroCards, getFirstStackedIntroCard, addStackedIntroCard, removeStackedIntroCard, hasAnyImageInBlock, hasWordBankArea, getWordBankFlexStyle, getWordBankBoxStyle, formatWordBankText, getWritingWordBankGroups, getWordBankCategoryStyle, getLRQuestionWidth, getLRAnswerWidth, getLRGap,
+getParsedMissing, getFixedParsedMissing, getShuffledMatch, getOptionLetter, getMatchAns, getMatchPairs, pClilPassageA, pClilPassageB, pClilChoice, getQrSize, getBlockQrs, getQrTitlePadding, parseSpeakingBlank, getParsedBranches, parseSpeakingPointRows, parseSpeakingLineRows, parseSpeakingLinePairs, getSpeakingTopics, ensureSpeakingTopics, getParsedSpeakingPoints, getParsedSpeakingLines, generateLiteratureGrammar, formatLookReadNumber2Text, formatPhonicsChoiceWord, getBlockImgStyle, getLookAnswerCompactImageStyle, getListenImageTextGap, getListenImageBoxStyle, getMcImageLayout, getChooseSideImgBoxStyle, getGrammarFocusImgStyle, getStackedIntroColor, getStackedIntroBorder, getStackedIntroGap, getStackedIntroCardStackGap, getStackedIntroImageBoxWidth, getStackedIntroImageBoxHeight, getStackedIntroImageTransform, getStackedIntroCardSideGap, ensureStackedIntroCards, getStackedIntroCards, getFirstStackedIntroCard, addStackedIntroCard, removeStackedIntroCard, hasAnyImageInBlock, hasWordBankArea, getWordBankFlexStyle, getWordBankBoxStyle, formatWordBankText, getWritingWordBankGroups, getWordBankCategoryStyle, getLRQuestionWidth, getLRAnswerWidth, getLRGap,
                     compressAndUpload, uploadAudio, compressFilesToDataUrls, handleStackedIntroUpload, moveStackedIntroImage, sendStackedIntroImageToFront, sendStackedIntroImageToBack, removeStackedIntroImage, handleLogoUpload, splitSuiteLines, pSuiteMc, splitSuitePipe, parseSuiteCloze, getWordSearchGrid, getBingoCells, getWordGamePairs, saveLocal, restoreLocal, exportToFile, triggerImport, triggerAppendImport, triggerBookletImport, appendFromFiles, importBookletFromFiles, importFromFile, prepareBlockFontsForPrint, printPdf, onDragStart, onDrop, onDragEnd, dragEnabledIndex
                 };
             }
